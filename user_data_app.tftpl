@@ -1,0 +1,27 @@
+#!/bin/bash
+sudo yum install git -y
+sudo dnf install mariadb105 -y
+export HOME=/home/ec2-user
+export NVM_DIR=$HOME/.nvm
+sudo -u ec2-user bash << 'EOF'
+export HOME=/home/ec2-user
+export NVM_DIR=$HOME/.nvm
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.38.0/install.sh | bash
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+nvm install 16
+nvm use 16
+npm install -g pm2
+cd /home/ec2-user/
+git clone https://github.com/DannyMelguizo/Cloud-App.git
+mv Cloud-App/app-tier/ /home/ec2-user/
+sudo rm -rf /home/ec2-user/Cloud-App/
+cd /home/ec2-user/app-tier
+sudo echo "module.exports = Object.freeze({DB_HOST : '${aws_db_endpoint}', DB_USER : '${db_username}', DB_PWD : '${db_pwd}', DB_DATABASE : '${db_name}'});" > DbConfig.js
+cd /home/ec2-user/app-tier
+npm install
+pm2 start index.js
+pm2 startup
+pm2 save
+sleep 60
+touch /tmp/user_data_done
+EOF

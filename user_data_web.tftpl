@@ -1,0 +1,28 @@
+#!/bin/bash
+sudo yum install git -y
+export HOME=/home/ec2-user
+export NVM_DIR=$HOME/.nvm
+sudo -u ec2-user bash << 'EOF'
+export HOME=/home/ec2-user
+export NVM_DIR=$HOME/.nvm
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.38.0/install.sh | bash
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+nvm install 16
+nvm use 16
+cd /home/ec2-user/
+git clone https://github.com/DannyMelguizo/Cloud-App.git
+mv Cloud-App/web-tier/ .
+cd ./web-tier
+npm install
+npm run build
+sudo dnf install nginx -y
+EOF
+rm /etc/nginx/nginx.conf
+mv /home/ec2-user/Cloud-App/nginx.conf /etc/nginx/nginx.conf
+rm -rf /home/ec2-user/Cloud-App/
+sudo sed -i "58s/proxy_pass http:\/\/DNS_INTERNAL_LB:80\/;/proxy_pass http:\/\/${internal_lb_dns}:80\/;/" /etc/nginx/nginx.conf
+sudo systemctl restart nginx
+sudo chmod -R 755 /home/ec2-user
+sudo chkconfig nginx on
+sleep 120
+touch /tmp/user_data_done
